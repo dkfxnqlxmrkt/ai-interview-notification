@@ -42,8 +42,10 @@ AI 면접 시스템의 알림 서비스 레포지토리. 멀티레포 구성·�
 
 - `ai-interview-infra` compose의 PostgreSQL(`localhost:5432`)·Kafka(`localhost:9092`)가 필요하다. backend(`localhost:8080`)는 나중에 떠도 된다.
 - DB는 backend와 따로 쓴다. 비밀값은 `../ai-interview-infra/.env`에서 읽고, 키는 `NOTIFICATION_DB_NAME`·`NOTIFICATION_DB_USER`(기본 `ai_interview_notification`), `NOTIFICATION_DB_PASSWORD`(없으면 `DB_PASSWORD`)다. DB와 계정은 infra가 만든다.
+- `NOTIFICATION_DB_PASSWORD=`처럼 빈 값으로 두면 빈 비밀번호로 접속한다. `DB_PASSWORD`를 쓰려면 줄을 지우거나 주석 처리한다.
 - 두 토픽이 모두 있어야 readiness가 UP이 된다. 토픽은 backend가 선언한다.
-- `APP_NOTIFICATION_EMAIL_ENABLED`는 backend와 이름이 같다. `.env`에서 켜면 backend도 함께 보내 메일이 두 통 간다.
+- 리포트 완료 메일은 이 서비스만 보낸다(`APP_NOTIFICATION_EMAIL_ENABLED`, 기본 꺼짐). backend의 `MAIL_*`는 인증 코드 메일용이다.
+- 화면은 frontend dev 서버가 `/api/v1/notifications`를 8082로 넘겨 이 서비스에 연결한다.
 - 환경변수 전체는 `docs/docker.md`에 있다.
 
 ## 프로젝트 구조

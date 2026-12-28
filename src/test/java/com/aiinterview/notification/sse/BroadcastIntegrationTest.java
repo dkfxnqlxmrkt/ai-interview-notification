@@ -47,7 +47,7 @@ class BroadcastIntegrationTest {
     }
 
     @Test
-    void 구독하면_backend와_같은_헤더와_CONNECTED를_보낸다() throws Exception {
+    void 구독하면_SSE_헤더와_CONNECTED를_보낸다() throws Exception {
         SseClient client = SseClient.connect(firstApp, userId);
 
         HttpResponse<Stream<String>> response = client.response;

@@ -26,7 +26,7 @@ docker build -t ai-interview-notification:local .
 | `KAFKA_BOOTSTRAP_SERVERS` | 브로커 주소 | ✓ | | |
 | `ACCOUNT_BASE_URL` | 계정 API 주소. 지금은 backend(예: `http://backend:8080`). JWKS(`/.well-known/jwks.json`)와 연락처(`/internal/v1/users/{userId}/contact`)를 여기서 받는다 | ✓ | | |
 | `CORS_ALLOWED_ORIGINS` | 프론트엔드 Origin. 쉼표로 구분 | ✓ | | |
-| `APP_NOTIFICATION_EMAIL_ENABLED` | 리포트 완료 이메일을 보낼지 | | `false` | |
+| `APP_NOTIFICATION_EMAIL_ENABLED` | 리포트 완료 이메일을 보낼지. 이 서비스만 보낸다(backend의 `MAIL_*`는 인증 코드 메일용) | | `false` | |
 | `MAIL_HOST` | SMTP 주소. 이메일을 켰을 때만 쓴다(아래 `MAIL_*`도 같다) | | `localhost` | |
 | `MAIL_PORT` | SMTP 포트 | | `1025` | |
 | `MAIL_USERNAME` | SMTP 계정. 있을 때만 인증한다 | | (빈 값) | ✓ |
@@ -35,7 +35,7 @@ docker build -t ai-interview-notification:local .
 | `SERVER_PORT` | HTTP 포트 | | `8080` | |
 | `JAVA_TOOL_OPTIONS` | JVM 옵션. 바꾸면 기본값을 통째로 덮어쓴다 | | `-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError` | |
 
-`local` 프로필은 infra `.env`를 backend와 함께 읽으므로 DB 키만 다르다: `NOTIFICATION_DB_NAME`, `NOTIFICATION_DB_USER`, `NOTIFICATION_DB_PASSWORD`(비밀. 없으면 `DB_PASSWORD`).
+`local` 프로필은 infra `.env`를 backend와 함께 읽으므로 DB 키만 다르다: `NOTIFICATION_DB_NAME`, `NOTIFICATION_DB_USER`, `NOTIFICATION_DB_PASSWORD`(비밀. 없으면 `DB_PASSWORD`). `NOTIFICATION_DB_PASSWORD=`처럼 빈 값으로 두면 빈 비밀번호로 접속하므로, `DB_PASSWORD`를 쓰려면 줄을 지우거나 주석 처리한다.
 
 ## 배포할 때 필요한 것
 

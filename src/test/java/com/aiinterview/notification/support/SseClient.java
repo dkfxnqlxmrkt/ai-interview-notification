@@ -55,7 +55,7 @@ public final class SseClient {
         return named(eventName);
     }
 
-    /** backend처럼 id → event → data 순서로 온다. */
+    /** 서버는 id → event → data 순서로 보낸다. */
     private void accept(String line) {
         if (line.startsWith("id:")) {
             id = value(line);
