@@ -1,0 +1,11 @@
+{
+  "reviewFlags": [
+    { "title": "DB 마이그레이션", "pattern": "^src/main/resources/db/migration/" },
+    { "title": "설정 파일 (새 환경변수·설정 키 확인)", "pattern": "^src/main/resources/application.*\\.ya?ml$" },
+    { "title": "SSE API (주소·헤더·이벤트 변경 확인)", "pattern": "/sse/[^/]+\\.java$" },
+    { "title": "Kafka 소비 (토픽·그룹·재시도·DLQ 확인)", "pattern": "/(event|email)/[^/]+\\.java$" },
+    { "title": "에러 코드", "pattern": "global/error/" },
+    { "title": "보안 설정", "pattern": "global/security/" },
+    { "title": "빌드·의존성", "pattern": "^(build\\.gradle(\\.kts)?|settings\\.gradle(\\.kts)?|gradle/)" }
+  ]
+}
