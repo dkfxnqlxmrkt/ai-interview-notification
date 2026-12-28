@@ -1,0 +1,62 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.0'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'com.diffplug.spotless' version '8.12.0'
+}
+
+group = 'com.aiinterview'
+version = '0.0.1-SNAPSHOT'
+description = 'ai-interview-notification'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-restclient'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
+    implementation 'org.springframework.boot:spring-boot-starter-kafka'
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+    compileOnly 'org.projectlombok:lombok'
+    runtimeOnly 'org.postgresql:postgresql'
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql'
+    annotationProcessor 'org.projectlombok:lombok'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
+    testImplementation 'org.testcontainers:testcontainers-kafka'
+    testImplementation 'org.wiremock:wiremock-standalone:3.13.2'
+    testImplementation 'com.networknt:json-schema-validator:3.0.9'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// 레포 간 계약(JSON Schema)은 backend가 원본이다. 로컬은 이웃 폴더, CI는 CONTRACTS_DIR로 받은 폴더를 쓴다. 없으면 테스트가 실패한다.
+def contractsDir = file(providers.environmentVariable('CONTRACTS_DIR')
+        .getOrElse('../ai-interview-backend/src/test/resources/contracts'))
+
+tasks.named('test') {
+    useJUnitPlatform()
+    inputs.dir(contractsDir)
+    systemProperty 'contracts.dir', contractsDir.path
+}
+
+spotless {
+    java {
+        target 'src/*/java/**/*.java'
+        palantirJavaFormat('2.103.0')
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
