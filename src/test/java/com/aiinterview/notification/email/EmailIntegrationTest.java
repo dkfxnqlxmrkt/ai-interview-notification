@@ -94,6 +94,26 @@ class EmailIntegrationTest {
     }
 
     @Test
+    void 계정_API가_7초_넘게_실패해도_복구되면_한_통을_보낸다() throws Exception {
+        String path = AccountStub.contactPath(userId);
+        AccountStub.serveContactStatus(userId, 503, "");
+
+        TestEvents.send(REPORT_GENERATED, userId, TestEvents.completed(eventId, userId));
+        // 처음 한 번과 1·2·4초 뒤의 세 번이 모두 실패한 다음 복구한다.
+        await().atMost(Duration.ofSeconds(30))
+                .until(() -> AccountStub.SERVER
+                                .findAll(getRequestedFor(urlEqualTo(path)))
+                                .size()
+                        >= 4);
+        AccountStub.serveContact(userId, email);
+        awaitCaughtUp();
+
+        assertThat(TestEvents.read(DLQ, userId)).isEmpty();
+        assertThat(Mailbox.rawMessages(email)).hasSize(1);
+        assertThat(processedCount()).isEqualTo(1);
+    }
+
+    @Test
     void 탈퇴한_회원이면_보내지_않고_끝낸다() throws Exception {
         AccountStub.serveContactStatus(userId, 404, "{\"code\": \"USER_NOT_FOUND\"}");
 

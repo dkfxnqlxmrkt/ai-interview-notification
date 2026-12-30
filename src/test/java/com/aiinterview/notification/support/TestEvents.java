@@ -2,6 +2,7 @@ package com.aiinterview.notification.support;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -57,7 +58,17 @@ public final class TestEvents {
 
     /** @param partition {@code null}이면 키(userId)로 정한다 */
     public static void send(KafkaContainer kafka, String topic, Integer partition, long userId, String value) {
-        ProducerRecord<String, String> record = new ProducerRecord<>(topic, partition, String.valueOf(userId), value);
+        send(kafka, new ProducerRecord<>(topic, partition, String.valueOf(userId), value));
+    }
+
+    /** 이미 오래전에 들어온 이벤트를 흉내 낸다. */
+    public static void sendAt(Instant timestamp, String topic, long userId, String value) {
+        send(
+                TestInfra.KAFKA,
+                new ProducerRecord<>(topic, null, timestamp.toEpochMilli(), String.valueOf(userId), value));
+    }
+
+    private static void send(KafkaContainer kafka, ProducerRecord<String, String> record) {
         record.headers().add("X-Trace-Id", "worker-trace".getBytes(StandardCharsets.UTF_8));
         record.headers().add("X-Retry-Count", "0".getBytes(StandardCharsets.UTF_8));
         try (KafkaProducer<String, String> producer = new KafkaProducer<>(

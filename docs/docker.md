@@ -47,6 +47,7 @@ docker build -t ai-interview-notification:local .
   ```
 
 - **Kafka 토픽**: `user.withdrawn`은 account가, `report.generated`와 `report.generated.dlq`는 backend가 만든다. DLQ의 파티션 수는 원본 토픽과 같아야 한다.
+- **메일 재시도**: 계정 API(연결 실패·시간 초과·5xx)나 SMTP 서버에 연결하지 못하는 실패는 1초부터 두 배씩, 최대 1분 간격으로 이벤트가 Kafka에 들어온 때부터 1시간까지 재시도한다. 그 밖의 처리 실패는 1·2·4초 간격으로 3번 재시도한다. 모두 실패하면 `report.generated.dlq`로 옮긴다. 형식 오류는 바로 옮긴다. 간격 상한과 제한 시간은 `application.yml`의 `app.notification.email.retry.max-interval`(3분 이하)·`timeout`이다.
 - **probe**: `/actuator/health/liveness`, `/actuator/health/readiness`(인증 없음).
   - readiness는 화면 알림 Consumer가 두 토픽의 시작 위치를 모두 잡아야 UP이 된다. Kafka나 토픽이 없으면 죽지 않고 기다린다. 한 번 UP이 되면 Kafka가 끊겨도 내리지 않는다.
   - 계정 API와 SMTP는 떠 있지 않아도 된다. 계정 API에서 공개키를 받지 못하는 동안 토큰이 있는 요청은 `500 INTERNAL_ERROR`다.
@@ -56,7 +57,7 @@ docker build -t ai-interview-notification:local .
 
 ### 종료
 
-`SIGTERM`을 받으면 열린 SSE 연결을 바로 닫고, 처리 중인 메일 한 건은 발송·기록·offset 커밋까지 끝낸 뒤 꺼진다. 새 메시지는 가져오지 않는다. DB 연결 풀은 그 뒤에 닫힌다.
+`SIGTERM`을 받으면 열린 SSE 연결을 바로 닫고, 처리 중인 메일 한 건은 발송·기록·offset 커밋까지 끝낸 뒤 꺼진다. 새 메시지는 가져오지 않는다. 재시도를 기다리는 중이면 바로 멈추고, 그 메시지는 다시 뜬 Pod가 이어서 처리한다(제한 시간은 처음부터 다시 세지 않는다). DB 연결 풀은 그 뒤에 닫힌다.
 
 | 단계 | 최대 시간 | 근거 |
 | --- | --- | --- |
