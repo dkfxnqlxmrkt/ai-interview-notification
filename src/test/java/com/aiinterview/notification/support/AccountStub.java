@@ -21,7 +21,7 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 
-/** backend(계정 API) 대역. JWKS와 연락처를 내려주고 Access Token을 만든다. 서명 키는 커밋하지 않고 테스트 JVM마다 새로 만든다. */
+/** 계정 서비스(account) 대역. JWKS와 연락처를 내려주고 Access Token을 만든다. 서명 키는 커밋하지 않고 테스트 JVM마다 새로 만든다. */
 public final class AccountStub {
 
     public static final WireMockServer SERVER = new WireMockServer(options().dynamicPort());
@@ -69,7 +69,7 @@ public final class AccountStub {
         return token(KEY, JWSAlgorithm.RS256, userId, "ai-interview", Duration.ofMinutes(30));
     }
 
-    /** backend {@code AccessTokenIssuer}와 같은 형식의 토큰 */
+    /** account {@code AccessTokenIssuer}와 같은 형식의 토큰 */
     public static String token(RSAKey key, JWSAlgorithm algorithm, long userId, String issuer, Duration ttl) {
         Instant now = Instant.now();
         SignedJWT jwt = new SignedJWT(

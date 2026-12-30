@@ -22,7 +22,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
- * 인증·인가 설정. Access Token은 계정 서비스(지금은 backend)의 JWKS로 확인한다(RS256, {@code exp}·{@code iss}. 설계 문서 3-2의 1-1).
+ * 인증·인가 설정. Access Token은 계정 서비스의 JWKS로 확인한다(RS256, {@code exp}·{@code iss}. 설계 문서 3-2의 1-1).
  * 디코더는 Boot가 {@code spring.security.oauth2.resourceserver.jwt} 설정으로 만들고, JWKS는 첫 토큰을 확인할 때 받는다.
  */
 @Configuration(proxyBeanMethods = false)
@@ -62,7 +62,7 @@ public class SecurityConfig {
         };
     }
 
-    /** JWKS 조회에 {@code spring.http.clients} 제한 시간을 적용한다. 기본 30초를 그대로 두면 backend 장애 때 요청이 오래 쌓인다. */
+    /** JWKS 조회에 {@code spring.http.clients} 제한 시간을 적용한다. 기본 30초를 그대로 두면 계정 서비스 장애 때 요청이 오래 쌓인다. */
     @Bean
     @SuppressWarnings("removal") // Spring Security의 JWKS 디코더가 RestOperations만 받는다.
     JwkSetUriJwtDecoderBuilderCustomizer jwksTimeout(

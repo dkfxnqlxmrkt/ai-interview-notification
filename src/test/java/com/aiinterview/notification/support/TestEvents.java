@@ -17,7 +17,7 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.testcontainers.kafka.KafkaContainer;
 
-/** AI Worker·backend 대신 이벤트를 만들어 보내고 토픽을 읽는다. 정상 이벤트는 보내기 전에 계약으로 검증한다. */
+/** AI Worker·account 대신 이벤트를 만들어 보내고 토픽을 읽는다. 정상 이벤트는 보내기 전에 계약으로 검증한다. */
 public final class TestEvents {
 
     private TestEvents() {}
@@ -46,7 +46,7 @@ public final class TestEvents {
 
     public static String withdrawn(long userId) {
         return Contracts.valid(Contracts.USER_WITHDRAWN, """
-                {"eventId": "%s", "traceId": "backend-trace", "eventType": "USER_WITHDRAWN",
+                {"eventId": "%s", "traceId": "account-trace", "eventType": "USER_WITHDRAWN",
                  "occurredAt": "2026-12-28T15:00:00+09:00", "payload": {"userId": %d}}
                 """.formatted(UUID.randomUUID(), userId));
     }
