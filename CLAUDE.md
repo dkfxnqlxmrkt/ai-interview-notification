@@ -65,7 +65,7 @@ AI 면접 시스템의 알림 서비스 레포지토리. 멀티레포 구성·�
 | --- | --- | --- |
 | 읽는 Pod | 모든 Pod | Pod 하나 |
 | Consumer Group | 없음. 모든 파티션을 직접 할당하고 커밋하지 않는다 | `notification-email` |
-| 실패 | 로그만 남기고 넘어간다 | 1·2·4초 재시도 후 `report.generated.dlq` |
+| 실패 | 로그만 남기고 넘어간다 | 기다리면 풀리는 실패는 1시간까지, 나머지는 1·2·4초 재시도 후 `report.generated.dlq` |
 | 중복 | 걸러내지 않는다 | `processed_events`로 걸러낸다 |
 
 - 화면 Consumer에 DLQ·재시도를 넣지 않는다. 모든 Pod가 같은 메시지를 읽으므로 Pod 수만큼 쌓인다.
@@ -77,6 +77,8 @@ AI 면접 시스템의 알림 서비스 레포지토리. 멀티레포 구성·�
 - 처리 기록 → 연락처 조회 → 발송 → 커밋을 한 트랜잭션에서 한다. 순서를 바꾸거나 `@Async`로 빼지 않는다.
 - 제한 시간(`spring.http.clients`, `spring.mail.properties`)을 바꾸면 `spring.lifecycle.timeout-per-shutdown-phase`도 맞춘다. 계산은 `application.yml`에 있다.
 - 이메일 주소와 이름을 로그, 예외 메시지, DLQ 헤더에 남기지 않는다. 라이브러리 예외 메시지에도 들어 있으므로 원인 예외로 붙이지 않고 `EmailNotificationException`으로 종류만 남긴다.
+- 기다리면 풀리는 실패(`TemporaryEmailException`)는 계정 API 연결 실패·시간 초과·5xx와 메일 서버 연결 실패뿐이다. SMTP에 연결된 뒤의 실패는 넣지 않는다. 서버가 메일을 이미 받았을 수 있어 같은 메일이 여러 번 간다.
+- 재시도 간격 상한과 제한 시간은 `app.notification.email.retry`에 있다. 기다리는 동안 그 Pod의 다른 메일도 기다린다.
 
 ### 계약
 

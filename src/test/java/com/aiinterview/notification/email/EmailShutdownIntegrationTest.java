@@ -1,6 +1,9 @@
 package com.aiinterview.notification.email;
 
+import static com.aiinterview.notification.support.TestInfra.DLQ;
 import static com.aiinterview.notification.support.TestInfra.REPORT_GENERATED;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.AdditionalAnswers.delegatesTo;
@@ -14,6 +17,8 @@ import com.aiinterview.notification.support.EmailGroup;
 import com.aiinterview.notification.support.Mailbox;
 import com.aiinterview.notification.support.TestEvents;
 import com.aiinterview.notification.support.TestInfra;
+import com.zaxxer.hikari.HikariDataSource;
+import com.zaxxer.hikari.HikariPoolMXBean;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -26,7 +31,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessagePreparator;
 
-/** 메일을 보내는 도중에 종료해도 그 한 건은 발송·기록·offset 커밋까지 끝낸다. */
+/** 메일을 보내는 도중에 종료해도 그 한 건은 발송·기록·offset 커밋까지 끝낸다. 재시도를 기다리는 중이면 바로 멈춘다. */
 class EmailShutdownIntegrationTest {
 
     static final String EMAIL_ENABLED = "--APP_NOTIFICATION_EMAIL_ENABLED=true";
@@ -66,6 +71,41 @@ class EmailShutdownIntegrationTest {
                                     "SELECT count(*) FROM processed_events WHERE event_id = ?", Integer.class, eventId))
                     .isEqualTo(1);
         }
+    }
+
+    @Test
+    void 재시도를_기다리는_중에_종료하면_바로_멈추고_다시_뜬_앱이_이어서_보낸다() {
+        long userId = TestEvents.newUserId();
+        String path = AccountStub.contactPath(userId);
+        AccountStub.serveContactStatus(userId, 503, "");
+        ConfigurableApplicationContext app = TestInfra.startApp(EMAIL_ENABLED);
+        EmailGroup.awaitReady(1);
+
+        TestEvents.send(REPORT_GENERATED, userId, TestEvents.completed(UUID.randomUUID(), userId));
+        // 네 번째 실패 뒤에는 8초를 기다린다.
+        await().atMost(Duration.ofSeconds(30))
+                .until(() -> AccountStub.SERVER
+                                .findAll(getRequestedFor(urlEqualTo(path)))
+                                .size()
+                        == 4);
+        HikariPoolMXBean pool = app.getBean(HikariDataSource.class).getHikariPoolMXBean();
+        await().atMost(Duration.ofSeconds(2)).until(() -> pool.getActiveConnections() == 0);
+        long closeStarted = System.nanoTime();
+        app.close();
+
+        assertThat(Duration.ofNanos(System.nanoTime() - closeStarted))
+                .as("남은 대기 시간을 채우지 않고 종료한다")
+                .isLessThan(Duration.ofSeconds(5));
+        AccountStub.SERVER.verify(4, getRequestedFor(urlEqualTo(path)));
+
+        AccountStub.serveContact(userId, email(userId));
+        try (ConfigurableApplicationContext restarted = TestInfra.startApp(EMAIL_ENABLED)) {
+            await().atMost(Duration.ofSeconds(30))
+                    .until(() -> !Mailbox.rawMessages(email(userId)).isEmpty());
+            await().atMost(Duration.ofSeconds(20)).until(EmailGroup::caughtUp);
+        }
+        assertThat(Mailbox.rawMessages(email(userId))).hasSize(1);
+        assertThat(TestEvents.read(DLQ, userId)).isEmpty();
     }
 
     /** SMTP가 느린 상황. 발송을 시작했다고 알리고 3초 뒤에 실제로 보낸다. */

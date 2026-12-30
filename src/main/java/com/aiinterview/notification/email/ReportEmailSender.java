@@ -2,6 +2,7 @@ package com.aiinterview.notification.email;
 
 import com.aiinterview.notification.event.ReportGeneratedEvent;
 import java.math.BigDecimal;
+import org.eclipse.angus.mail.util.MailConnectException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -38,7 +39,11 @@ class ReportEmailSender {
                 message.setHeader("Message-ID", "<" + event.eventId() + "@notification.ai-interview>");
             });
         } catch (MailException e) {
-            throw new EmailNotificationException("리포트 메일 발송 실패. sessionId=" + event.sessionId(), e);
+            String message = "리포트 메일 발송 실패. sessionId=" + event.sessionId();
+            // 연결된 뒤의 실패는 서버가 메일을 이미 받았을 수 있다. 오래 재시도하면 같은 메일이 여러 번 가므로 연결하지 못한 것만 일시적 실패로 본다.
+            throw e.getCause() instanceof MailConnectException
+                    ? new TemporaryEmailException(message, e)
+                    : new EmailNotificationException(message, e);
         }
     }
 
