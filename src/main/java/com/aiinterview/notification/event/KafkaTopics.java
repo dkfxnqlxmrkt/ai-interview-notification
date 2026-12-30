@@ -1,6 +1,6 @@
 package com.aiinterview.notification.event;
 
-/** Kafka 토픽 이름 (설계 문서 3-3의 1장). 토픽은 backend가 선언하고 이 서비스는 만들지 않는다. */
+/** Kafka 토픽 이름 (설계 문서 3-3의 1장). 토픽은 account({@code user.withdrawn})와 backend(나머지)가 선언하고 이 서비스는 만들지 않는다. */
 public final class KafkaTopics {
 
     public static final String REPORT_GENERATED = "report.generated";

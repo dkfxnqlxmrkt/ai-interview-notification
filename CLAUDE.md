@@ -6,7 +6,7 @@ AI 면접 시스템의 알림 서비스 레포지토리. 멀티레포 구성·�
 
 - Java 25, Spring Boot 4.2, Gradle 9 (Wrapper 사용)
 - Spring Web MVC(`SseEmitter`), Actuator, Lombok, Jackson 3 (`tools.jackson.*`)
-- Spring Security 7: JWT Resource Server(RS256, 공개키는 backend `GET /.well-known/jwks.json`)
+- Spring Security 7: JWT Resource Server(RS256, 공개키는 account `GET /.well-known/jwks.json`)
 - Kafka(Spring Kafka): `report.generated`·`user.withdrawn` 소비. 발행은 이메일 DLQ뿐이다.
 - PostgreSQL(이 서비스 전용 DB), Flyway, `JdbcTemplate`(JPA 없음), Spring Mail
 
@@ -22,7 +22,7 @@ AI 면접 시스템의 알림 서비스 레포지토리. 멀티레포 구성·�
 ```
 
 - 테스트에는 Docker와 이웃 폴더 `../ai-interview-backend`(계약 폴더 `src/test/resources/contracts`)가 필요하다. 계약 폴더가 다른 곳에 있으면 환경변수 `CONTRACTS_DIR`로 알려 준다. 폴더가 없으면 테스트가 실패한다.
-  - Testcontainers가 `pgvector/pgvector:pg17`·`apache/kafka:3.8.0`·`axllent/mailpit:v1.35.1`을 띄운다. backend는 WireMock(`support/AccountStub`)이 대신한다.
+  - Testcontainers가 `pgvector/pgvector:pg17`·`apache/kafka:3.8.0`·`axllent/mailpit:v1.35.1`을 띄운다. account는 WireMock(`support/AccountStub`)이 대신한다.
   - Pod 2개 동작을 확인하려고 `@SpringBootTest` 대신 `support/TestInfra.startApp(...)`으로 앱을 직접 여러 번 띄운다. 설정은 배포할 때와 같은 환경변수 이름으로 넣는다.
   - JWT 서명 키는 테스트 JVM마다 새로 만든다. 테스트용 개인키를 커밋하지 않는다.
   - 토픽·DB·메일함을 테스트끼리 공유하므로 사용자 ID를 매번 다르게 만들고(`TestEvents.newUserId()`), 그 값으로 걸러서 본다.
@@ -40,11 +40,11 @@ AI 면접 시스템의 알림 서비스 레포지토리. 멀티레포 구성·�
 ./gradlew bootRun --args='--spring.profiles.active=local'   # http://localhost:8082
 ```
 
-- `ai-interview-infra` compose의 PostgreSQL(`localhost:5432`)·Kafka(`localhost:9092`)가 필요하다. backend(`localhost:8080`)는 나중에 떠도 된다.
+- `ai-interview-infra` compose의 PostgreSQL(`localhost:5432`)·Kafka(`localhost:9092`)가 필요하다. account(`localhost:8080`)는 나중에 떠도 된다.
 - DB는 backend와 따로 쓴다. 비밀값은 `../ai-interview-infra/.env`에서 읽고, 키는 `NOTIFICATION_DB_NAME`·`NOTIFICATION_DB_USER`(기본 `ai_interview_notification`), `NOTIFICATION_DB_PASSWORD`(없으면 `DB_PASSWORD`)다. DB와 계정은 infra가 만든다.
 - `NOTIFICATION_DB_PASSWORD=`처럼 빈 값으로 두면 빈 비밀번호로 접속한다. `DB_PASSWORD`를 쓰려면 줄을 지우거나 주석 처리한다.
-- 두 토픽이 모두 있어야 readiness가 UP이 된다. 토픽은 backend가 선언한다.
-- 리포트 완료 메일은 이 서비스만 보낸다(`APP_NOTIFICATION_EMAIL_ENABLED`, 기본 꺼짐). backend의 `MAIL_*`는 인증 코드 메일용이다.
+- 두 토픽이 모두 있어야 readiness가 UP이 된다. `user.withdrawn`은 account가, `report.generated`는 backend가 선언한다.
+- 리포트 완료 메일은 이 서비스만 보낸다(`APP_NOTIFICATION_EMAIL_ENABLED`, 기본 꺼짐). 인증 코드 메일은 account가 `MAIL_*`로 보낸다.
 - 화면은 frontend dev 서버가 `/api/v1/notifications`를 8082로 넘겨 이 서비스에 연결한다.
 - 환경변수 전체는 `docs/docker.md`에 있다.
 
@@ -70,7 +70,7 @@ AI 면접 시스템의 알림 서비스 레포지토리. 멀티레포 구성·�
 
 - 화면 Consumer에 DLQ·재시도를 넣지 않는다. 모든 Pod가 같은 메시지를 읽으므로 Pod 수만큼 쌓인다.
 - readiness는 화면 Consumer가 시작 위치를 잡아야 UP이고, 한 번 UP이 되면 Kafka가 끊겨도 내리지 않는다.
-- 토픽을 만들지 않는다. backend가 선언한다.
+- 토픽을 만들지 않는다. `user.withdrawn`은 account가, `report.generated`와 `.dlq`는 backend가 선언한다.
 
 ### 이메일
 

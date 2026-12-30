@@ -24,9 +24,9 @@ docker build -t ai-interview-notification:local .
 | `DB_USER` | 전용 DB의 소유자 계정 | | `ai_interview_notification` | |
 | `DB_PASSWORD` | 위 계정의 비밀번호 | ✓ | | ✓ |
 | `KAFKA_BOOTSTRAP_SERVERS` | 브로커 주소 | ✓ | | |
-| `ACCOUNT_BASE_URL` | 계정 API 주소. 지금은 backend(예: `http://backend:8080`). JWKS(`/.well-known/jwks.json`)와 연락처(`/internal/v1/users/{userId}/contact`)를 여기서 받는다 | ✓ | | |
+| `ACCOUNT_BASE_URL` | 계정 서비스(`ai-interview-account`) 주소(예: `http://account:8080`). JWKS(`/.well-known/jwks.json`)와 연락처(`/internal/v1/users/{userId}/contact`)를 여기서 받는다 | ✓ | | |
 | `CORS_ALLOWED_ORIGINS` | 프론트엔드 Origin. 쉼표로 구분 | ✓ | | |
-| `APP_NOTIFICATION_EMAIL_ENABLED` | 리포트 완료 이메일을 보낼지. 이 서비스만 보낸다(backend의 `MAIL_*`는 인증 코드 메일용) | | `false` | |
+| `APP_NOTIFICATION_EMAIL_ENABLED` | 리포트 완료 이메일을 보낼지. 이 서비스만 보낸다(인증 코드 메일은 account가 `MAIL_*`로 보낸다) | | `false` | |
 | `MAIL_HOST` | SMTP 주소. 이메일을 켰을 때만 쓴다(아래 `MAIL_*`도 같다) | | `localhost` | |
 | `MAIL_PORT` | SMTP 포트 | | `1025` | |
 | `MAIL_USERNAME` | SMTP 계정. 있을 때만 인증한다 | | (빈 값) | ✓ |
@@ -46,7 +46,7 @@ docker build -t ai-interview-notification:local .
   CREATE DATABASE ai_interview_notification OWNER ai_interview_notification;
   ```
 
-- **Kafka 토픽**: `report.generated`, `user.withdrawn`, `report.generated.dlq`는 backend가 만든다. DLQ의 파티션 수는 원본 토픽과 같아야 한다.
+- **Kafka 토픽**: `user.withdrawn`은 account가, `report.generated`와 `report.generated.dlq`는 backend가 만든다. DLQ의 파티션 수는 원본 토픽과 같아야 한다.
 - **probe**: `/actuator/health/liveness`, `/actuator/health/readiness`(인증 없음).
   - readiness는 화면 알림 Consumer가 두 토픽의 시작 위치를 모두 잡아야 UP이 된다. Kafka나 토픽이 없으면 죽지 않고 기다린다. 한 번 UP이 되면 Kafka가 끊겨도 내리지 않는다.
   - 계정 API와 SMTP는 떠 있지 않아도 된다. 계정 API에서 공개키를 받지 못하는 동안 토큰이 있는 요청은 `500 INTERNAL_ERROR`다.
@@ -77,7 +77,7 @@ docker run --rm --name ai-interview-notification-dev \
   --network ai-interview-infra_default -p 18082:8080 \
   -e DB_HOST=postgres -e DB_PASSWORD \
   -e KAFKA_BOOTSTRAP_SERVERS=kafka:29092 \
-  -e ACCOUNT_BASE_URL=http://backend:8080 \
+  -e ACCOUNT_BASE_URL=http://account:8080 \
   -e CORS_ALLOWED_ORIGINS=http://localhost:5173 \
   ai-interview-notification:local
 

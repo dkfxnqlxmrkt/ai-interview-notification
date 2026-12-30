@@ -1,5 +1,5 @@
 server:
-  # backend 8080, k3d 8081과 겹치지 않게 한다.
+  # account 8080, k3d 8081, backend 8083과 겹치지 않게 한다.
   port: 8082
 
 spring:
